@@ -1,9 +1,12 @@
+import { AuditTargetType, AuditAction } from '../../domain/enums/AuditEnums.js';
+import { RegistrationStatus, Role } from '../../domain/enums/UserEnums.js';
 import { BadRequestError, ConflictError } from '../../domain/errors/AppError.js';
 import type { IBranchRepository } from '../../domain/repositories/IBranchRepository.js';
 import type { IStudentRepository } from '../../domain/repositories/IStudentRepository.js';
 import type { ITransactionManager } from '../../domain/repositories/ITransactionManager.js';
 import type { IUserRepository } from '../../domain/repositories/IUserRepository.js';
 import type { PasswordService } from '../../infrastructure/security/PasswordService.js';
+import type { AuditLogService } from './AuditLogService.js';
 
 export interface RegisterStudentCommand {
   fullName: string;
@@ -20,6 +23,7 @@ export class StudentRegistrationService {
     private readonly branchRepository: IBranchRepository,
     private readonly transactionManager: ITransactionManager,
     private readonly passwordService: PasswordService,
+    private readonly auditLogService: AuditLogService,
   ) {}
 
   public async register(input: RegisterStudentCommand): Promise<{ message: string }> {
@@ -43,7 +47,7 @@ export class StudentRegistrationService {
 
     const passwordHash = await this.passwordService.hash(input.password);
 
-    await this.transactionManager.runInTransaction(async (tx) => {
+    const created = await this.transactionManager.runInTransaction(async (tx) => {
       const user = await this.userRepository.createStudentUser(
         {
           email: normalizedEmail,
@@ -52,7 +56,7 @@ export class StudentRegistrationService {
         tx,
       );
 
-      await this.studentRepository.create(
+      const student = await this.studentRepository.create(
         {
           userId: user.id,
           branchId: branch.id,
@@ -61,6 +65,32 @@ export class StudentRegistrationService {
         },
         tx,
       );
+
+      return {
+        userId: user.id,
+        studentId: student.id,
+        fullName: student.fullName,
+      };
+    });
+
+    await this.auditLogService.recordEvent({
+      action: AuditAction.STUDENT_REGISTERED,
+      performedBy: {
+        userId: created.userId,
+        name: created.fullName,
+        role: Role.STUDENT,
+      },
+      target: {
+        id: created.studentId,
+        type: AuditTargetType.STUDENT,
+        name: created.fullName,
+      },
+      description: `${created.fullName} registered`,
+      changes: {},
+      metadata: {
+        registrationStatus: RegistrationStatus.PENDING,
+        branchName: branch.name,
+      },
     });
 
     return {

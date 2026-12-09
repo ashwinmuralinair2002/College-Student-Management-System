@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 import type { BranchService } from '../../application/services/BranchService.js';
+import type { AuditActor } from '../../domain/entities/AuditLog.js';
+import { UnauthorizedError } from '../../domain/errors/AppError.js';
 import type {
   BranchIdParam,
   CreateBranchInput,
@@ -9,6 +11,18 @@ import type {
 
 export class BranchController {
   constructor(private readonly branchService: BranchService) {}
+
+  private getActor(req: Request): AuditActor {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    return {
+      userId: req.user.id,
+      name: req.user.email,
+      role: req.user.role,
+    };
+  }
 
   public getAll = async (_req: Request, res: Response): Promise<void> => {
     const branches = await this.branchService.getAllBranches();
@@ -32,7 +46,7 @@ export class BranchController {
 
   public create = async (req: Request, res: Response): Promise<void> => {
     const { name } = req.body as CreateBranchInput;
-    const branch = await this.branchService.createBranch(name);
+    const branch = await this.branchService.createBranch(name, this.getActor(req));
 
     res.status(201).json({
       success: true,
@@ -45,7 +59,7 @@ export class BranchController {
   public update = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params as BranchIdParam;
     const { name } = req.body as UpdateBranchInput;
-    const branch = await this.branchService.updateBranchName(id, name);
+    const branch = await this.branchService.updateBranchName(id, name, this.getActor(req));
 
     res.status(200).json({
       success: true,
@@ -58,7 +72,7 @@ export class BranchController {
   public updateStatus = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params as BranchIdParam;
     const { isActive } = req.body as UpdateBranchStatusInput;
-    const branch = await this.branchService.updateBranchStatus(id, isActive);
+    const branch = await this.branchService.updateBranchStatus(id, isActive, this.getActor(req));
 
     res.status(200).json({
       success: true,

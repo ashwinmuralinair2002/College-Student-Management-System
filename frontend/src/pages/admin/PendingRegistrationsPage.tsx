@@ -8,6 +8,7 @@ import {
 } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { Pagination } from '../../components/common/Pagination';
 import { PortalLayout } from '../../components/layout/PortalLayout';
 import { studentService } from '../../services/studentService';
 import type { PendingStudent } from '../../types/student.types';
@@ -17,9 +18,12 @@ interface ConfirmActionState {
   student: PendingStudent;
 }
 
+const PAGE_SIZE = 5;
+
 export function PendingRegistrationsPage() {
   const [students, setStudents] = useState<PendingStudent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(1);
   const [confirmAction, setConfirmAction] = useState<ConfirmActionState | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -38,6 +42,16 @@ export function PendingRegistrationsPage() {
   useEffect(() => {
     void loadPendingStudents();
   }, [loadPendingStudents]);
+
+  const totalPages = Math.max(1, Math.ceil(students.length / PAGE_SIZE));
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
+
+  const paginatedStudents = students.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const handleConfirm = async () => {
     if (!confirmAction) return;
@@ -124,7 +138,7 @@ export function PendingRegistrationsPage() {
                 </tr>
               </thead>
               <tbody>
-                {students.map((student) => (
+                {paginatedStudents.map((student) => (
                   <tr key={student.id}>
                     <td className="fw-medium text-dark">{student.fullName}</td>
                     <td>{student.email}</td>
@@ -161,6 +175,13 @@ export function PendingRegistrationsPage() {
               </tbody>
             </table>
           </div>
+        )}
+        {!isLoading && students.length > 0 && (
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
         )}
       </div>
 

@@ -1,9 +1,11 @@
 import type { RequestHandler } from 'express';
+import { AuditLogService } from '../application/services/AuditLogService.js';
 import { AuthService } from '../application/services/AuthService.js';
 import { BranchService } from '../application/services/BranchService.js';
 import { StudentApprovalService } from '../application/services/StudentApprovalService.js';
 import { StudentManagementService } from '../application/services/StudentManagementService.js';
 import { StudentRegistrationService } from '../application/services/StudentRegistrationService.js';
+import { MongooseAuditLogRepository } from '../infrastructure/database/mongodb/repositories/MongooseAuditLogRepository.js';
 import { SequelizeBranchRepository } from '../infrastructure/database/postgres/repositories/SequelizeBranchRepository.js';
 import { SequelizeRefreshTokenRepository } from '../infrastructure/database/postgres/repositories/SequelizeRefreshTokenRepository.js';
 import { SequelizeStudentRepository } from '../infrastructure/database/postgres/repositories/SequelizeStudentRepository.js';
@@ -11,6 +13,7 @@ import { SequelizeTransactionManager } from '../infrastructure/database/postgres
 import { SequelizeUserRepository } from '../infrastructure/database/postgres/repositories/SequelizeUserRepository.js';
 import { PasswordService } from '../infrastructure/security/PasswordService.js';
 import { TokenService } from '../infrastructure/security/TokenService.js';
+import { AuditLogController } from '../presentation/controllers/AuditLogController.js';
 import { AuthController } from '../presentation/controllers/AuthController.js';
 import { BranchController } from '../presentation/controllers/BranchController.js';
 import { HealthController } from '../presentation/controllers/HealthController.js';
@@ -22,6 +25,8 @@ export interface AppContainer {
   authController: AuthController;
   branchController: BranchController;
   studentController: StudentController;
+  auditLogController: AuditLogController;
+  auditLogService: AuditLogService;
   authenticate: RequestHandler;
 }
 
@@ -30,9 +35,12 @@ export function createContainer(): AppContainer {
   const refreshTokenRepository = new SequelizeRefreshTokenRepository();
   const branchRepository = new SequelizeBranchRepository();
   const studentRepository = new SequelizeStudentRepository();
+  const auditLogRepository = new MongooseAuditLogRepository();
   const transactionManager = new SequelizeTransactionManager();
   const passwordService = new PasswordService();
   const tokenService = new TokenService();
+
+  const auditLogService = new AuditLogService(auditLogRepository);
 
   const authService = new AuthService(
     userRepository,
@@ -42,25 +50,28 @@ export function createContainer(): AppContainer {
     passwordService,
     tokenService,
   );
-  const branchService = new BranchService(branchRepository);
+  const branchService = new BranchService(branchRepository, auditLogService);
   const studentRegistrationService = new StudentRegistrationService(
     userRepository,
     studentRepository,
     branchRepository,
     transactionManager,
     passwordService,
+    auditLogService,
   );
   const studentApprovalService = new StudentApprovalService(
     studentRepository,
     userRepository,
     branchRepository,
     transactionManager,
+    auditLogService,
   );
   const studentManagementService = new StudentManagementService(
     studentRepository,
     userRepository,
     refreshTokenRepository,
     transactionManager,
+    auditLogService,
   );
 
   const healthController = new HealthController();
@@ -70,6 +81,7 @@ export function createContainer(): AppContainer {
     studentApprovalService,
     studentManagementService,
   );
+  const auditLogController = new AuditLogController(auditLogService);
   const authenticate = createAuthenticateMiddleware(
     tokenService,
     userRepository,
@@ -81,6 +93,8 @@ export function createContainer(): AppContainer {
     authController,
     branchController,
     studentController,
+    auditLogController,
+    auditLogService,
     authenticate,
   };
 }

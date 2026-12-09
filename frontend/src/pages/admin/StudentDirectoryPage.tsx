@@ -10,6 +10,7 @@ import {
 } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { Pagination } from '../../components/common/Pagination';
 import { PortalLayout } from '../../components/layout/PortalLayout';
 import {
   StudentActionModals,
@@ -20,7 +21,7 @@ import { studentService } from '../../services/studentService';
 import type { Branch } from '../../types/branch.types';
 import type { StudentDetail } from '../../types/student.types';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
 
 export function StudentDirectoryPage() {
   const [students, setStudents] = useState<StudentDetail[]>([]);
@@ -66,6 +67,9 @@ export function StudentDirectoryPage() {
       setStudents(result.students);
       setTotalPages(result.totalPages);
       setTotal(result.total);
+      if (page > result.totalPages) {
+        setPage(result.totalPages);
+      }
     } catch (error) {
       if (axios.isAxiosError<{ message?: string }>(error)) {
         toast.error(error.response?.data?.message ?? 'Failed to load student directory');
@@ -294,31 +298,11 @@ export function StudentDirectoryPage() {
               </table>
             </div>
 
-            {totalPages > 1 && (
-              <div className="cms-card-body border-top d-flex justify-content-between align-items-center">
-                <span className="small text-muted">
-                  Page {page} of {totalPages}
-                </span>
-                <div className="btn-group btn-group-sm">
-                  <button
-                    type="button"
-                    className="btn btn-outline-secondary"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => p - 1)}
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-outline-secondary"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
+            <Pagination
+              currentPage={page}
+              totalPages={totalPages}
+              onPageChange={setPage}
+            />
           </>
         )}
       </div>

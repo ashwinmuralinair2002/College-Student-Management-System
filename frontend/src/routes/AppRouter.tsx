@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
+import { AuditLogsPage } from '../pages/admin/AuditLogsPage';
 import { BranchesPage } from '../pages/admin/BranchesPage';
 import { PendingRegistrationsPage } from '../pages/admin/PendingRegistrationsPage';
 import { StudentDetailsPage } from '../pages/admin/StudentDetailsPage';
@@ -23,6 +24,7 @@ export function AppRouter() {
           <Route path="/admin/students/pending" element={<PendingRegistrationsPage />} />
           <Route path="/admin/students" element={<StudentDirectoryPage />} />
           <Route path="/admin/students/:id" element={<StudentDetailsPage />} />
+          <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
         </Route>
 
         <Route element={<RoleRoute allowedRoles={['STUDENT']} />}>

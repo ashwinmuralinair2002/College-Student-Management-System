@@ -14,6 +14,7 @@ import {
 } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { Pagination } from '../../components/common/Pagination';
 import { PortalLayout } from '../../components/layout/PortalLayout';
 import { branchSchema, type BranchFormValues } from '../../schemas/branch.schema';
 import { branchService } from '../../services/branchService';
@@ -24,9 +25,12 @@ interface ConfirmActionState {
   branch: Branch;
 }
 
+const PAGE_SIZE = 5;
+
 export function BranchesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [page, setPage] = useState<number>(1);
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmActionState | null>(null);
@@ -57,6 +61,16 @@ export function BranchesPage() {
   useEffect(() => {
     void loadBranches();
   }, [loadBranches]);
+
+  const totalPages = Math.max(1, Math.ceil(branches.length / PAGE_SIZE));
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
+
+  const paginatedBranches = branches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const openCreateModal = () => {
     createForm.reset({ name: '' });
@@ -236,7 +250,7 @@ export function BranchesPage() {
                 </tr>
               </thead>
               <tbody>
-                {branches.map((branch) => (
+                {paginatedBranches.map((branch) => (
                   <tr key={branch.id}>
                     <td>
                       {editingBranchId === branch.id ? (
@@ -329,6 +343,13 @@ export function BranchesPage() {
               </tbody>
             </table>
           </div>
+        )}
+        {!isLoading && branches.length > 0 && (
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
         )}
       </div>
 

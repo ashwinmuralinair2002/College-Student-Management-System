@@ -1,6 +1,7 @@
 import {
   FaArrowRight,
   FaBuilding,
+  FaClipboardList,
   FaUserPlus,
   FaUsers,
 } from 'react-icons/fa';
@@ -21,7 +22,7 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="row g-4">
-        <div className="col-12 col-md-6 col-lg-4">
+        <div className="col-12 col-md-6 col-lg-6">
           <div className="cms-card cms-nav-card h-100 d-flex flex-column">
             <div className="cms-card-body d-flex flex-column flex-grow-1 p-4">
               <div className="cms-icon-box mb-3">
@@ -43,7 +44,7 @@ export function AdminDashboardPage() {
           </div>
         </div>
 
-        <div className="col-12 col-md-6 col-lg-4">
+        <div className="col-12 col-md-6 col-lg-6">
           <div className="cms-card cms-nav-card h-100 d-flex flex-column">
             <div className="cms-card-body d-flex flex-column flex-grow-1 p-4">
               <div className="cms-icon-box mb-3">
@@ -65,7 +66,7 @@ export function AdminDashboardPage() {
           </div>
         </div>
 
-        <div className="col-12 col-md-6 col-lg-4">
+        <div className="col-12 col-md-6 col-lg-6">
           <div className="cms-card cms-nav-card h-100 d-flex flex-column">
             <div className="cms-card-body d-flex flex-column flex-grow-1 p-4">
               <div className="cms-icon-box mb-3">
@@ -81,6 +82,28 @@ export function AdminDashboardPage() {
                 className="btn btn-navy d-inline-flex align-items-center justify-content-center gap-2"
               >
                 <span>Review Requests</span>
+                <FaArrowRight />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-12 col-md-6 col-lg-6">
+          <div className="cms-card cms-nav-card h-100 d-flex flex-column">
+            <div className="cms-card-body d-flex flex-column flex-grow-1 p-4">
+              <div className="cms-icon-box mb-3">
+                <FaClipboardList />
+              </div>
+              <h2 className="h5 mb-2">Audit Logs</h2>
+              <p className="text-muted small mb-4 flex-grow-1">
+                Inspect historical student and branch activity records, filter by actor or event,
+                and review field changes.
+              </p>
+              <Link
+                to="/admin/audit-logs"
+                className="btn btn-navy d-inline-flex align-items-center justify-content-center gap-2"
+              >
+                <span>View Audit Logs</span>
                 <FaArrowRight />
               </Link>
             </div>

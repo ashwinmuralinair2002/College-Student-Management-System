@@ -179,6 +179,21 @@ h5 {
   color: #ffffff;
 }
 
+.pagination .page-item.active .page-link {
+  background-color: var(--cms-navy);
+  border-color: var(--cms-navy);
+  color: #ffffff;
+}
+
+.pagination .page-link {
+  color: var(--cms-navy);
+}
+
+.pagination .page-item.disabled .page-link {
+  color: #94a3b8;
+  background-color: #f8fafc;
+}
+
 .form-control:focus,
 .form-select:focus {
   border-color: var(--cms-accent);

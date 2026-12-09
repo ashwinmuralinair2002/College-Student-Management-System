@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { StudentApprovalService } from '../../application/services/StudentApprovalService.js';
 import type { StudentManagementService } from '../../application/services/StudentManagementService.js';
+import type { AuditActor } from '../../domain/entities/AuditLog.js';
 import { AccountStatus } from '../../domain/enums/UserEnums.js';
 import { UnauthorizedError } from '../../domain/errors/AppError.js';
 import type {
@@ -16,6 +17,18 @@ export class StudentController {
     private readonly studentManagementService: StudentManagementService,
   ) {}
 
+  private getActor(req: Request): AuditActor {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+
+    return {
+      userId: req.user.id,
+      name: req.user.email,
+      role: req.user.role,
+    };
+  }
+
   public getPending = async (_req: Request, res: Response): Promise<void> => {
     const students = await this.studentApprovalService.getPendingRegistrations();
     res.status(200).json({
@@ -28,7 +41,7 @@ export class StudentController {
 
   public approve = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params as StudentIdParam;
-    const result = await this.studentApprovalService.approveRegistration(id);
+    const result = await this.studentApprovalService.approveRegistration(id, this.getActor(req));
 
     res.status(200).json({
       success: true,
@@ -41,7 +54,7 @@ export class StudentController {
 
   public reject = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params as StudentIdParam;
-    const result = await this.studentApprovalService.rejectRegistration(id);
+    const result = await this.studentApprovalService.rejectRegistration(id, this.getActor(req));
 
     res.status(200).json({
       success: true,
@@ -101,11 +114,11 @@ export class StudentController {
     const { id } = req.params as StudentIdParam;
     const { fullName, email, phone } = req.body as UpdateStudentProfileInput;
 
-    const student = await this.studentManagementService.updateStudentByAdmin(id, {
-      fullName,
-      email,
-      phone,
-    });
+    const student = await this.studentManagementService.updateStudentByAdmin(
+      id,
+      { fullName, email, phone },
+      this.getActor(req),
+    );
 
     res.status(200).json({
       success: true,
@@ -142,7 +155,11 @@ export class StudentController {
     const { id } = req.params as StudentIdParam;
     const { reason } = req.body as SuspendStudentInput;
 
-    const student = await this.studentManagementService.suspendStudent(id, reason);
+    const student = await this.studentManagementService.suspendStudent(
+      id,
+      reason,
+      this.getActor(req),
+    );
 
     res.status(200).json({
       success: true,
@@ -156,7 +173,7 @@ export class StudentController {
   public reactivate = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params as StudentIdParam;
 
-    const student = await this.studentManagementService.reactivateStudent(id);
+    const student = await this.studentManagementService.reactivateStudent(id, this.getActor(req));
 
     res.status(200).json({
       success: true,
@@ -169,7 +186,7 @@ export class StudentController {
 
   public delete = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params as StudentIdParam;
-    await this.studentManagementService.deleteStudent(id);
+    await this.studentManagementService.deleteStudent(id, this.getActor(req));
 
     res.status(200).json({
       success: true,
