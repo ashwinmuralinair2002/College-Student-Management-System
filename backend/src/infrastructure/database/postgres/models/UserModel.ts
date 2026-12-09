@@ -5,7 +5,7 @@ import {
   type InferAttributes,
   type InferCreationAttributes,
 } from 'sequelize';
-import { AccountStatus, Role } from '../../../../domain/enums/UserEnums.js';
+import { AccountStatus, RegistrationStatus, Role } from '../../../../domain/enums/UserEnums.js';
 import { sequelize } from '../sequelize.js';
 
 export class UserModel extends Model<
@@ -17,6 +17,7 @@ export class UserModel extends Model<
   declare passwordHash: string;
   declare role: Role;
   declare accountStatus: CreationOptional<AccountStatus>;
+  declare registrationStatus: CreationOptional<RegistrationStatus | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -47,6 +48,12 @@ UserModel.init(
       allowNull: false,
       defaultValue: AccountStatus.ACTIVE,
       field: 'account_status',
+    },
+    registrationStatus: {
+      type: DataTypes.ENUM(...Object.values(RegistrationStatus)),
+      allowNull: true,
+      defaultValue: null,
+      field: 'registration_status',
     },
     createdAt: {
       type: DataTypes.DATE,

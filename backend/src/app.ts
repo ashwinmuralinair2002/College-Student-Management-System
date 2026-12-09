@@ -8,7 +8,10 @@ import { errorHandler } from './presentation/middleware/errorHandler.js';
 import { notFoundHandler } from './presentation/middleware/notFoundHandler.js';
 import { originCheck } from './presentation/middleware/originCheck.js';
 import { apiRateLimiter } from './presentation/middleware/rateLimiter.js';
+import { createAuthRouter } from './presentation/routes/auth.routes.js';
+import { createBranchRouter } from './presentation/routes/branch.routes.js';
 import { createHealthRouter } from './presentation/routes/health.routes.js';
+import { createStudentRouter } from './presentation/routes/student.routes.js';
 
 export function createApp(container: AppContainer): Express {
   const app = express();
@@ -26,6 +29,9 @@ export function createApp(container: AppContainer): Express {
   app.use(originCheck);
 
   app.use('/api/v1', createHealthRouter(container.healthController));
+  app.use('/api/v1/auth', createAuthRouter(container.authController, container.authenticate));
+  app.use('/api/v1/branches', createBranchRouter(container.branchController, container.authenticate));
+  app.use('/api/v1/students', createStudentRouter(container.studentController, container.authenticate));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
