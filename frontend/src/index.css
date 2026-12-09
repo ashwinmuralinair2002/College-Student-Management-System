@@ -95,6 +95,28 @@ h5 {
   padding: 1.25rem;
 }
 
+.cms-nav-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.cms-nav-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--cms-shadow-md);
+  border-color: #cbd5e1;
+}
+
+.cms-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 0.625rem;
+  background-color: #eef2ff;
+  color: var(--cms-navy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+}
+
 .cms-table thead th {
   font-size: 0.78rem;
   text-transform: uppercase;

@@ -1,33 +1,5 @@
 import { z } from 'zod';
-
-function normalizeIndianPhone(raw: string): string {
-  const cleaned = raw.trim().replace(/[\s-]+/g, '');
-  return cleaned.startsWith('+91') ? cleaned.slice(3) : cleaned;
-}
-
-const INDIAN_MOBILE_REGEX = /^[6-9]\d{9}$/;
-
-function isValidEmailStructure(email: string): boolean {
-  if (email.includes('..')) {
-    return false;
-  }
-
-  const parts = email.split('@');
-  if (parts.length !== 2) {
-    return false;
-  }
-
-  const [local, domain] = parts;
-  if (!local || !domain) {
-    return false;
-  }
-
-  if (local.startsWith('.') || local.endsWith('.') || domain.startsWith('.') || domain.endsWith('.')) {
-    return false;
-  }
-
-  return /\.[a-z]{2,}$/i.test(domain);
-}
+import { emailSchema, indianPhoneSchema, personFullNameSchema } from './common.validator.js';
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Valid email is required'),
@@ -36,28 +8,9 @@ export const loginSchema = z.object({
 
 export const registerStudentSchema = z
   .object({
-    fullName: z
-      .string()
-      .trim()
-      .min(2, 'Full name must be at least 2 characters')
-      .max(120, 'Full name must be at most 120 characters')
-      .regex(/^[A-Za-z\s.'-]+$/, 'Full name contains invalid characters')
-      .regex(/(?:.*[A-Za-z]){2}/, 'Full name must contain at least 2 letters'),
-    phone: z
-      .string()
-      .trim()
-      .transform(normalizeIndianPhone)
-      .refine((val) => INDIAN_MOBILE_REGEX.test(val), {
-        message: 'Please enter a valid 10-digit Indian mobile number starting with 6-9',
-      }),
-    email: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .email('Please enter a valid email address')
-      .refine(isValidEmailStructure, {
-        message: 'Please enter a valid email address with a valid domain',
-      }),
+    fullName: personFullNameSchema,
+    phone: indianPhoneSchema,
+    email: emailSchema,
     branchId: z.string().uuid('Please select a valid branch'),
     password: z
       .string()

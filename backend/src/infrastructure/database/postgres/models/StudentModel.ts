@@ -17,6 +17,8 @@ export class StudentModel extends Model<
   declare fullName: string;
   declare phone: string;
   declare rollNumber: CreationOptional<number | null>;
+  declare suspensionReason: CreationOptional<string | null>;
+  declare suspendedAt: CreationOptional<Date | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -57,12 +59,25 @@ StudentModel.init(
     phone: {
       type: DataTypes.STRING(20),
       allowNull: false,
+      unique: true,
     },
     rollNumber: {
       type: DataTypes.INTEGER,
       allowNull: true,
       defaultValue: null,
       field: 'roll_number',
+    },
+    suspensionReason: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      defaultValue: null,
+      field: 'suspension_reason',
+    },
+    suspendedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      defaultValue: null,
+      field: 'suspended_at',
     },
     createdAt: {
       type: DataTypes.DATE,

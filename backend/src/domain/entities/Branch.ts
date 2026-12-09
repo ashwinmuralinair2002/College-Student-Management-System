@@ -6,3 +6,7 @@ export interface BranchEntity {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface BranchWithStudentCount extends BranchEntity {
+  studentCount: number;
+}

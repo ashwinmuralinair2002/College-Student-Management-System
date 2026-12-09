@@ -2,6 +2,7 @@ export interface Branch {
   id: string;
   name: string;
   isActive: boolean;
+  studentCount?: number;
   createdAt: string;
   updatedAt: string;
 }

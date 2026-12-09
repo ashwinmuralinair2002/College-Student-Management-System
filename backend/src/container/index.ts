@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import { AuthService } from '../application/services/AuthService.js';
 import { BranchService } from '../application/services/BranchService.js';
 import { StudentApprovalService } from '../application/services/StudentApprovalService.js';
+import { StudentManagementService } from '../application/services/StudentManagementService.js';
 import { StudentRegistrationService } from '../application/services/StudentRegistrationService.js';
 import { SequelizeBranchRepository } from '../infrastructure/database/postgres/repositories/SequelizeBranchRepository.js';
 import { SequelizeRefreshTokenRepository } from '../infrastructure/database/postgres/repositories/SequelizeRefreshTokenRepository.js';
@@ -35,6 +36,7 @@ export function createContainer(): AppContainer {
 
   const authService = new AuthService(
     userRepository,
+    studentRepository,
     refreshTokenRepository,
     transactionManager,
     passwordService,
@@ -54,12 +56,25 @@ export function createContainer(): AppContainer {
     branchRepository,
     transactionManager,
   );
+  const studentManagementService = new StudentManagementService(
+    studentRepository,
+    userRepository,
+    refreshTokenRepository,
+    transactionManager,
+  );
 
   const healthController = new HealthController();
   const authController = new AuthController(authService, studentRegistrationService);
   const branchController = new BranchController(branchService);
-  const studentController = new StudentController(studentApprovalService);
-  const authenticate = createAuthenticateMiddleware(tokenService, userRepository);
+  const studentController = new StudentController(
+    studentApprovalService,
+    studentManagementService,
+  );
+  const authenticate = createAuthenticateMiddleware(
+    tokenService,
+    userRepository,
+    studentRepository,
+  );
 
   return {
     healthController,

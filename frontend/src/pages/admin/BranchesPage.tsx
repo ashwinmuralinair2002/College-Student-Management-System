@@ -27,6 +27,7 @@ interface ConfirmActionState {
 export function BranchesPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmActionState | null>(null);
   const [isConfirmSubmitting, setIsConfirmSubmitting] = useState<boolean>(false);
@@ -57,12 +58,22 @@ export function BranchesPage() {
     void loadBranches();
   }, [loadBranches]);
 
+  const openCreateModal = () => {
+    createForm.reset({ name: '' });
+    setShowCreateModal(true);
+  };
+
+  const closeCreateModal = () => {
+    setShowCreateModal(false);
+    createForm.reset({ name: '' });
+  };
+
   const handleCreate = async (values: BranchFormValues) => {
     try {
-      const created = await branchService.create(values.name);
-      setBranches((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
-      createForm.reset();
+      await branchService.create(values.name);
+      closeCreateModal();
       toast.success('Branch created successfully');
+      await loadBranches();
     } catch (error) {
       if (axios.isAxiosError<{ message?: string }>(error)) {
         toast.error(error.response?.data?.message ?? 'Failed to create branch');
@@ -89,7 +100,7 @@ export function BranchesPage() {
       const updated = await branchService.updateName(editingBranchId, values.name);
       setBranches((prev) =>
         prev
-          .map((b) => (b.id === updated.id ? updated : b))
+          .map((b) => (b.id === updated.id ? { ...b, ...updated } : b))
           .sort((a, b) => a.name.localeCompare(b.name)),
       );
       setEditingBranchId(null);
@@ -106,7 +117,9 @@ export function BranchesPage() {
   const executeStatusChange = async (branch: Branch, nextStatus: boolean) => {
     try {
       const updated = await branchService.updateStatus(branch.id, nextStatus);
-      setBranches((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+      setBranches((prev) =>
+        prev.map((b) => (b.id === updated.id ? { ...b, ...updated } : b)),
+      );
       toast.success(
         updated.isActive ? 'Branch activated successfully' : 'Branch deactivated successfully',
       );
@@ -160,12 +173,15 @@ export function BranchesPage() {
             Create, rename, activate/deactivate, and safely delete academic branches.
           </p>
         </div>
-        <div className="d-flex align-items-center gap-2">
-          {!isLoading && (
-            <span className="badge text-bg-light border text-secondary px-3 py-2">
-              Total Branches: {branches.length}
-            </span>
-          )}
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <button
+            type="button"
+            className="btn btn-navy d-inline-flex align-items-center gap-2"
+            onClick={openCreateModal}
+          >
+            <FaPlus />
+            <span>Create Branch</span>
+          </button>
           <Link
             to="/admin/dashboard"
             className="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
@@ -176,63 +192,14 @@ export function BranchesPage() {
         </div>
       </div>
 
-      <div className="cms-card mb-4">
-        <div className="cms-card-header">
-          <h2 className="h6 mb-0">Create New Branch</h2>
-        </div>
-        <div className="cms-card-body">
-          <form
-            onSubmit={createForm.handleSubmit(handleCreate)}
-            className="row g-3 align-items-start"
-            noValidate
-          >
-            <div className="col-12 col-md-8">
-              <label htmlFor="create-branch-name" className="form-label fw-medium">
-                Branch Name
-              </label>
-              <input
-                id="create-branch-name"
-                type="text"
-                placeholder="e.g. Computer Science & Engineering"
-                className={`form-control ${createForm.formState.errors.name ? 'is-invalid' : ''}`}
-                {...createForm.register('name')}
-              />
-              {createForm.formState.errors.name && (
-                <div className="invalid-feedback">
-                  {createForm.formState.errors.name.message}
-                </div>
-              )}
-            </div>
-            <div className="col-12 col-md-4 d-md-flex align-items-end" style={{ marginTop: '2rem' }}>
-              <button
-                type="submit"
-                className="btn btn-navy w-100 d-inline-flex align-items-center justify-content-center gap-2"
-                disabled={createForm.formState.isSubmitting}
-              >
-                {createForm.formState.isSubmitting ? (
-                  <>
-                    <span
-                      className="spinner-border spinner-border-sm"
-                      role="status"
-                      aria-hidden="true"
-                    />
-                    <span>Creating...</span>
-                  </>
-                ) : (
-                  <>
-                    <FaPlus />
-                    <span>Create Branch</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-
       <div className="cms-card">
-        <div className="cms-card-header">
+        <div className="cms-card-header d-flex justify-content-between align-items-center">
           <h2 className="h6 mb-0">All Branches</h2>
+          {!isLoading && (
+            <span className="badge text-bg-light border text-secondary px-3 py-1">
+              Total: {branches.length}
+            </span>
+          )}
         </div>
 
         {isLoading ? (
@@ -244,9 +211,18 @@ export function BranchesPage() {
           </div>
         ) : branches.length === 0 ? (
           <div className="cms-card-body text-center py-5">
-            <p className="text-muted mb-0">
-              No branches found. Use the form above to create the first academic branch.
+            <p className="text-muted mb-3">
+              No branches found. Click &ldquo;Create Branch&rdquo; to add the first academic
+              branch.
             </p>
+            <button
+              type="button"
+              className="btn btn-navy d-inline-flex align-items-center gap-2"
+              onClick={openCreateModal}
+            >
+              <FaPlus />
+              <span>Create Branch</span>
+            </button>
           </div>
         ) : (
           <div className="table-responsive">
@@ -254,6 +230,7 @@ export function BranchesPage() {
               <thead>
                 <tr>
                   <th>Branch Name</th>
+                  <th>Student Count</th>
                   <th>Status</th>
                   <th className="text-end">Actions</th>
                 </tr>
@@ -304,6 +281,9 @@ export function BranchesPage() {
                       )}
                     </td>
                     <td>
+                      <span className="fw-semibold text-dark">{branch.studentCount ?? 0}</span>
+                    </td>
+                    <td>
                       <span
                         className={`cms-badge ${
                           branch.isActive ? 'cms-badge-success' : 'cms-badge-secondary'
@@ -351,6 +331,72 @@ export function BranchesPage() {
           </div>
         )}
       </div>
+
+      {showCreateModal && (
+        <div
+          className="modal fade show d-block"
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content">
+              <form onSubmit={createForm.handleSubmit(handleCreate)} noValidate>
+                <div className="modal-header">
+                  <h5 className="modal-title d-flex align-items-center gap-2">
+                    <FaPlus className="text-primary" />
+                    <span>Create Branch</span>
+                  </h5>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    aria-label="Close"
+                    disabled={createForm.formState.isSubmitting}
+                    onClick={closeCreateModal}
+                  />
+                </div>
+                <div className="modal-body">
+                  <label htmlFor="modal-branch-name" className="form-label fw-medium">
+                    Branch Name
+                  </label>
+                  <input
+                    id="modal-branch-name"
+                    type="text"
+                    placeholder="e.g. Computer Science & Engineering"
+                    className={`form-control ${
+                      createForm.formState.errors.name ? 'is-invalid' : ''
+                    }`}
+                    {...createForm.register('name')}
+                  />
+                  {createForm.formState.errors.name && (
+                    <div className="invalid-feedback">
+                      {createForm.formState.errors.name.message}
+                    </div>
+                  )}
+                </div>
+                <div className="modal-footer">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary"
+                    disabled={createForm.formState.isSubmitting}
+                    onClick={closeCreateModal}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-navy"
+                    disabled={createForm.formState.isSubmitting}
+                  >
+                    {createForm.formState.isSubmitting ? 'Creating...' : 'Create'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
 
       {confirmAction && (
         <div

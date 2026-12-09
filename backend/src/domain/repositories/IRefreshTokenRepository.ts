@@ -6,4 +6,5 @@ export interface IRefreshTokenRepository {
   findByTokenHash(tokenHash: string, tx?: TransactionContext): Promise<RefreshTokenEntity | null>;
   revokeById(id: string, revokedAt: Date, tx?: TransactionContext): Promise<void>;
   revokeByTokenHash(tokenHash: string, revokedAt: Date, tx?: TransactionContext): Promise<void>;
+  revokeAllByUserId(userId: string, revokedAt: Date, tx?: TransactionContext): Promise<void>;
 }

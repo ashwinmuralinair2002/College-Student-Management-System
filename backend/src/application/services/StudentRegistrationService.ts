@@ -24,10 +24,16 @@ export class StudentRegistrationService {
 
   public async register(input: RegisterStudentCommand): Promise<{ message: string }> {
     const normalizedEmail = input.email.trim().toLowerCase();
+    const normalizedPhone = input.phone.trim();
 
     const existingUser = await this.userRepository.findByEmail(normalizedEmail);
     if (existingUser) {
       throw new ConflictError('An account with this email already exists');
+    }
+
+    const existingPhone = await this.studentRepository.findByPhone(normalizedPhone);
+    if (existingPhone) {
+      throw new ConflictError('An account with this phone number already exists');
     }
 
     const branch = await this.branchRepository.findById(input.branchId);
@@ -51,7 +57,7 @@ export class StudentRegistrationService {
           userId: user.id,
           branchId: branch.id,
           fullName: input.fullName.trim(),
-          phone: input.phone.trim(),
+          phone: normalizedPhone,
         },
         tx,
       );

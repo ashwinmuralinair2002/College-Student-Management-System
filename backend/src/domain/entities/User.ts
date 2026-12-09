@@ -7,6 +7,7 @@ export interface UserEntity {
   role: Role;
   accountStatus: AccountStatus;
   registrationStatus: RegistrationStatus | null;
+  deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

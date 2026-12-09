@@ -1,12 +1,12 @@
-import type { BranchEntity } from '../../domain/entities/Branch.js';
+import type { BranchEntity, BranchWithStudentCount } from '../../domain/entities/Branch.js';
 import { ConflictError, NotFoundError } from '../../domain/errors/AppError.js';
 import type { IBranchRepository } from '../../domain/repositories/IBranchRepository.js';
 
 export class BranchService {
   constructor(private readonly branchRepository: IBranchRepository) {}
 
-  public async getAllBranches(): Promise<BranchEntity[]> {
-    return this.branchRepository.findAll();
+  public async getAllBranches(): Promise<BranchWithStudentCount[]> {
+    return this.branchRepository.findAllWithStudentCount();
   }
 
   public async getActiveBranches(): Promise<BranchEntity[]> {

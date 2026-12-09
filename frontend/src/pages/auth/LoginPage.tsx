@@ -33,8 +33,27 @@ export function LoginPage() {
       const target = loggedInUser.role === 'ADMIN' ? '/admin/dashboard' : '/student/dashboard';
       navigate(target, { replace: true });
     } catch (error) {
-      if (axios.isAxiosError<{ message?: string }>(error)) {
-        toast.error(error.response?.data?.message ?? 'Invalid credentials');
+      if (
+        axios.isAxiosError<{
+          message?: string;
+          code?: string;
+          details?: { suspensionReason?: string };
+        }>(error)
+      ) {
+        if (error.response?.data?.code === 'ACCOUNT_SUSPENDED') {
+          const reason = error.response.data.details?.suspensionReason ?? 'No reason provided';
+          toast.error(
+            <div>
+              <div>
+                <strong>Your account has been suspended.</strong>
+              </div>
+              <div className="small mt-1">Reason: {reason}</div>
+            </div>,
+            { autoClose: 6000 },
+          );
+        } else {
+          toast.error(error.response?.data?.message ?? 'Invalid credentials');
+        }
       } else {
         toast.error('An unexpected error occurred');
       }

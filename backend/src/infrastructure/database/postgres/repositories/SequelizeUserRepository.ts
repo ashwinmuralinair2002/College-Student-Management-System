@@ -17,6 +17,7 @@ export class SequelizeUserRepository implements IUserRepository {
       role: model.role,
       accountStatus: model.accountStatus,
       registrationStatus: model.registrationStatus,
+      deletedAt: model.deletedAt,
       createdAt: model.createdAt,
       updatedAt: model.updatedAt,
     };
@@ -60,6 +61,21 @@ export class SequelizeUserRepository implements IUserRepository {
     return this.toEntity(created);
   }
 
+  public async updateEmail(
+    id: string,
+    email: string,
+    tx?: TransactionContext,
+  ): Promise<void> {
+    const transaction = unwrapSequelizeTransaction(tx);
+    await UserModel.update(
+      { email: email.trim().toLowerCase() },
+      {
+        where: { id },
+        ...(transaction ? { transaction } : {}),
+      },
+    );
+  }
+
   public async updateRegistrationStatus(
     id: string,
     status: RegistrationStatus,
@@ -68,6 +84,22 @@ export class SequelizeUserRepository implements IUserRepository {
     const transaction = unwrapSequelizeTransaction(tx);
     await UserModel.update(
       { registrationStatus: status },
+      {
+        where: { id },
+        ...(transaction ? { transaction } : {}),
+      },
+    );
+  }
+
+  public async updateAccountStatus(
+    id: string,
+    status: AccountStatus,
+    deletedAt: Date | null,
+    tx?: TransactionContext,
+  ): Promise<void> {
+    const transaction = unwrapSequelizeTransaction(tx);
+    await UserModel.update(
+      { accountStatus: status, deletedAt },
       {
         where: { id },
         ...(transaction ? { transaction } : {}),

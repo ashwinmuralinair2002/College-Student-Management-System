@@ -1,5 +1,5 @@
 export type Role = 'ADMIN' | 'STUDENT';
-export type AccountStatus = 'ACTIVE' | 'SUSPENDED';
+export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DELETED';
 export type RegistrationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface AuthUser {

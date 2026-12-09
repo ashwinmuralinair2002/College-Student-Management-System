@@ -16,3 +16,11 @@ export function validateParams<T>(schema: ZodType<T>) {
     next();
   };
 }
+
+export function validateQuery<T>(schema: ZodType<T>) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const parsed = schema.parse(req.query);
+    res.locals['validatedQuery'] = parsed;
+    next();
+  };
+}

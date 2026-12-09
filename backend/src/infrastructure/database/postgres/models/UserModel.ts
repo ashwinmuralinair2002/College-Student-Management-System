@@ -18,6 +18,7 @@ export class UserModel extends Model<
   declare role: Role;
   declare accountStatus: CreationOptional<AccountStatus>;
   declare registrationStatus: CreationOptional<RegistrationStatus | null>;
+  declare deletedAt: CreationOptional<Date | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
 }
@@ -54,6 +55,12 @@ UserModel.init(
       allowNull: true,
       defaultValue: null,
       field: 'registration_status',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      defaultValue: null,
+      field: 'deleted_at',
     },
     createdAt: {
       type: DataTypes.DATE,

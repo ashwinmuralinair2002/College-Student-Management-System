@@ -78,4 +78,19 @@ export class SequelizeRefreshTokenRepository implements IRefreshTokenRepository 
       },
     );
   }
+
+  public async revokeAllByUserId(
+    userId: string,
+    revokedAt: Date,
+    tx?: TransactionContext,
+  ): Promise<void> {
+    const transaction = unwrapSequelizeTransaction(tx);
+    await RefreshTokenModel.update(
+      { revokedAt },
+      {
+        where: { userId, revokedAt: null },
+        ...(transaction ? { transaction } : {}),
+      },
+    );
+  }
 }

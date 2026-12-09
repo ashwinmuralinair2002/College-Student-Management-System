@@ -1,4 +1,4 @@
-import type { BranchEntity } from '../entities/Branch.js';
+import type { BranchEntity, BranchWithStudentCount } from '../entities/Branch.js';
 import type { TransactionContext } from './ITransactionManager.js';
 
 export interface AllocatedRollNumber {
@@ -8,6 +8,7 @@ export interface AllocatedRollNumber {
 
 export interface IBranchRepository {
   findAll(tx?: TransactionContext): Promise<BranchEntity[]>;
+  findAllWithStudentCount(tx?: TransactionContext): Promise<BranchWithStudentCount[]>;
   findActive(tx?: TransactionContext): Promise<BranchEntity[]>;
   findById(id: string, tx?: TransactionContext): Promise<BranchEntity | null>;
   findByNameInsensitive(name: string, tx?: TransactionContext): Promise<BranchEntity | null>;

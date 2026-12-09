@@ -2,6 +2,7 @@ import { toSafeUser, type SafeUser, type UserEntity } from '../../domain/entitie
 import { AccountStatus, RegistrationStatus, Role } from '../../domain/enums/UserEnums.js';
 import { ForbiddenError, UnauthorizedError } from '../../domain/errors/AppError.js';
 import type { IRefreshTokenRepository } from '../../domain/repositories/IRefreshTokenRepository.js';
+import type { IStudentRepository } from '../../domain/repositories/IStudentRepository.js';
 import type { ITransactionManager } from '../../domain/repositories/ITransactionManager.js';
 import type { IUserRepository } from '../../domain/repositories/IUserRepository.js';
 import type { PasswordService } from '../../infrastructure/security/PasswordService.js';
@@ -18,15 +19,29 @@ const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export class AuthService {
   constructor(
     private readonly userRepository: IUserRepository,
+    private readonly studentRepository: IStudentRepository,
     private readonly refreshTokenRepository: IRefreshTokenRepository,
     private readonly transactionManager: ITransactionManager,
     private readonly passwordService: PasswordService,
     private readonly tokenService: TokenService,
   ) {}
 
-  private assertUserEligibleForAuth(user: UserEntity): void {
+  private async assertUserEligibleForAuth(user: UserEntity): Promise<void> {
+    if (user.accountStatus === AccountStatus.SUSPENDED) {
+      if (user.role === Role.STUDENT) {
+        const student = await this.studentRepository.findByUserId(user.id);
+        const reason = student?.suspensionReason ?? 'No reason provided';
+        throw new ForbiddenError(
+          `Your account has been suspended. Reason: ${reason}`,
+          'ACCOUNT_SUSPENDED',
+          { suspensionReason: reason },
+        );
+      }
+      throw new ForbiddenError('Account is suspended');
+    }
+
     if (user.accountStatus !== AccountStatus.ACTIVE) {
-      throw new ForbiddenError('Account is suspended or inactive');
+      throw new ForbiddenError('Account is deleted or inactive');
     }
 
     if (user.role === Role.STUDENT && user.registrationStatus !== RegistrationStatus.APPROVED) {
@@ -45,7 +60,7 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    this.assertUserEligibleForAuth(user);
+    await this.assertUserEligibleForAuth(user);
 
     const accessToken = this.tokenService.signAccessToken({
       sub: user.id,
@@ -86,7 +101,7 @@ export class AuthService {
         throw new UnauthorizedError('User not found');
       }
 
-      this.assertUserEligibleForAuth(user);
+      await this.assertUserEligibleForAuth(user);
 
       await this.refreshTokenRepository.revokeById(existingToken.id, new Date(), tx);
 
@@ -131,7 +146,7 @@ export class AuthService {
       throw new UnauthorizedError('User not found');
     }
 
-    this.assertUserEligibleForAuth(user);
+    await this.assertUserEligibleForAuth(user);
     return toSafeUser(user);
   }
 }

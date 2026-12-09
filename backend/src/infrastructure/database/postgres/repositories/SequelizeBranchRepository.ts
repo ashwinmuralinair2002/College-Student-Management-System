@@ -1,5 +1,5 @@
 import { fn, col, where, QueryTypes } from 'sequelize';
-import type { BranchEntity } from '../../../../domain/entities/Branch.js';
+import type { BranchEntity, BranchWithStudentCount } from '../../../../domain/entities/Branch.js';
 import type {
   AllocatedRollNumber,
   IBranchRepository,
@@ -29,6 +29,54 @@ export class SequelizeBranchRepository implements IBranchRepository {
     });
 
     return branches.map((b) => this.toEntity(b));
+  }
+
+  public async findAllWithStudentCount(
+    tx?: TransactionContext,
+  ): Promise<BranchWithStudentCount[]> {
+    const transaction = unwrapSequelizeTransaction(tx);
+
+    const rows = await sequelize.query<{
+      id: string;
+      name: string;
+      is_active: boolean;
+      next_roll_number: number;
+      created_at: Date;
+      updated_at: Date;
+      student_count: string;
+    }>(
+      `
+      SELECT
+        b.id,
+        b.name,
+        b.is_active,
+        b.next_roll_number,
+        b.created_at,
+        b.updated_at,
+        COUNT(u.id)::text AS student_count
+      FROM branches b
+      LEFT JOIN students s ON s.branch_id = b.id
+      LEFT JOIN users u ON u.id = s.user_id
+        AND u.registration_status = 'APPROVED'
+        AND u.account_status IN ('ACTIVE', 'SUSPENDED')
+      GROUP BY b.id
+      ORDER BY b.name ASC;
+      `,
+      {
+        type: QueryTypes.SELECT,
+        ...(transaction ? { transaction } : {}),
+      },
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      isActive: row.is_active,
+      nextRollNumber: row.next_roll_number,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      studentCount: Number(row.student_count),
+    }));
   }
 
   public async findActive(tx?: TransactionContext): Promise<BranchEntity[]> {
