@@ -1,0 +1,68 @@
+import {
+  DataTypes,
+  Model,
+  type CreationOptional,
+  type InferAttributes,
+  type InferCreationAttributes,
+} from 'sequelize';
+import { AccountStatus, Role } from '../../../../domain/enums/UserEnums.js';
+import { sequelize } from '../sequelize.js';
+
+export class UserModel extends Model<
+  InferAttributes<UserModel>,
+  InferCreationAttributes<UserModel>
+> {
+  declare id: CreationOptional<string>;
+  declare email: string;
+  declare passwordHash: string;
+  declare role: Role;
+  declare accountStatus: CreationOptional<AccountStatus>;
+  declare createdAt: CreationOptional<Date>;
+  declare updatedAt: CreationOptional<Date>;
+}
+
+UserModel.init(
+  {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+    },
+    email: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      unique: true,
+    },
+    passwordHash: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      field: 'password_hash',
+    },
+    role: {
+      type: DataTypes.ENUM(...Object.values(Role)),
+      allowNull: false,
+    },
+    accountStatus: {
+      type: DataTypes.ENUM(...Object.values(AccountStatus)),
+      allowNull: false,
+      defaultValue: AccountStatus.ACTIVE,
+      field: 'account_status',
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+  },
+  {
+    sequelize,
+    tableName: 'users',
+    timestamps: true,
+    underscored: true,
+  },
+);
