@@ -4,6 +4,7 @@ import {
   FaArrowLeft,
   FaBan,
   FaCheckCircle,
+  FaEdit,
   FaEye,
   FaSearch,
   FaTrash,
@@ -263,6 +264,14 @@ export function StudentDirectoryPage() {
                             <FaEye />
                             <span>View</span>
                           </Link>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                            onClick={() => setModalAction({ type: 'edit', student })}
+                          >
+                            <FaEdit />
+                            <span>Edit</span>
+                          </button>
                           {student.accountStatus === 'ACTIVE' ? (
                             <button
                               type="button"

@@ -2,18 +2,22 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { FaExclamationTriangle } from 'react-icons/fa';
+import { FaEdit, FaExclamationTriangle } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import {
   deleteStudentSchema,
+  normalizeIndianPhone,
   suspendStudentSchema,
+  updateStudentProfileSchema,
   type DeleteStudentFormValues,
   type SuspendStudentFormValues,
+  type UpdateStudentProfileFormValues,
 } from '../../schemas/student.schema';
 import { studentService } from '../../services/studentService';
 import type { StudentDetail } from '../../types/student.types';
 
 export type StudentModalAction =
+  | { type: 'edit'; student: StudentDetail }
   | { type: 'suspend'; student: StudentDetail }
   | { type: 'reactivate'; student: StudentDetail }
   | { type: 'delete'; student: StudentDetail }
@@ -22,11 +26,16 @@ export type StudentModalAction =
 interface StudentActionModalsProps {
   action: StudentModalAction;
   onClose: () => void;
-  onSuccess: (actionType: 'suspend' | 'reactivate' | 'delete') => Promise<void> | void;
+  onSuccess: (actionType: 'edit' | 'suspend' | 'reactivate' | 'delete') => Promise<void> | void;
 }
 
 export function StudentActionModals({ action, onClose, onSuccess }: StudentActionModalsProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const editForm = useForm<UpdateStudentProfileFormValues>({
+    resolver: zodResolver(updateStudentProfileSchema),
+    mode: 'onChange',
+  });
 
   const suspendForm = useForm<SuspendStudentFormValues>({
     resolver: zodResolver(suspendStudentSchema),
@@ -39,13 +48,44 @@ export function StudentActionModals({ action, onClose, onSuccess }: StudentActio
   });
 
   useEffect(() => {
+    if (action?.type === 'edit') {
+      editForm.reset({
+        fullName: action.student.fullName,
+        email: action.student.email,
+        phone: action.student.phone,
+      });
+    }
     suspendForm.reset({ reason: '' });
     deleteForm.reset();
-  }, [action, suspendForm, deleteForm]);
+  }, [action, editForm, suspendForm, deleteForm]);
 
   if (!action) {
     return null;
   }
+
+  const handleEditSubmit = async (values: UpdateStudentProfileFormValues) => {
+    if (action.type !== 'edit') return;
+
+    setIsSubmitting(true);
+    try {
+      await studentService.updateByAdmin(action.student.id, {
+        fullName: values.fullName.trim(),
+        email: values.email.trim().toLowerCase(),
+        phone: normalizeIndianPhone(values.phone),
+      });
+      toast.success('Student details updated successfully');
+      onClose();
+      await onSuccess('edit');
+    } catch (error) {
+      if (axios.isAxiosError<{ message?: string }>(error)) {
+        toast.error(error.response?.data?.message ?? 'Failed to update student');
+      } else {
+        toast.error('Failed to update student');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSuspendSubmit = async (values: SuspendStudentFormValues) => {
     if (action.type !== 'suspend') return;
@@ -117,6 +157,95 @@ export function StudentActionModals({ action, onClose, onSuccess }: StudentActio
     >
       <div className="modal-dialog modal-dialog-centered">
         <div className="modal-content">
+          {action.type === 'edit' && (
+            <form onSubmit={editForm.handleSubmit(handleEditSubmit)} noValidate>
+              <div className="modal-header">
+                <h5 className="modal-title d-flex align-items-center gap-2">
+                  <FaEdit className="text-primary" />
+                  <span>Edit Student</span>
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  aria-label="Close"
+                  disabled={isSubmitting}
+                  onClick={onClose}
+                />
+              </div>
+              <div className="modal-body">
+                <div className="mb-3">
+                  <label htmlFor="edit-student-fullName" className="form-label fw-medium">
+                    Full Name
+                  </label>
+                  <input
+                    id="edit-student-fullName"
+                    type="text"
+                    className={`form-control ${
+                      editForm.formState.errors.fullName ? 'is-invalid' : ''
+                    }`}
+                    {...editForm.register('fullName')}
+                  />
+                  {editForm.formState.errors.fullName && (
+                    <div className="invalid-feedback">
+                      {editForm.formState.errors.fullName.message}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mb-3">
+                  <label htmlFor="edit-student-email" className="form-label fw-medium">
+                    Email Address
+                  </label>
+                  <input
+                    id="edit-student-email"
+                    type="email"
+                    className={`form-control ${
+                      editForm.formState.errors.email ? 'is-invalid' : ''
+                    }`}
+                    {...editForm.register('email')}
+                  />
+                  {editForm.formState.errors.email && (
+                    <div className="invalid-feedback">
+                      {editForm.formState.errors.email.message}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mb-0">
+                  <label htmlFor="edit-student-phone" className="form-label fw-medium">
+                    Phone Number
+                  </label>
+                  <input
+                    id="edit-student-phone"
+                    type="tel"
+                    className={`form-control ${
+                      editForm.formState.errors.phone ? 'is-invalid' : ''
+                    }`}
+                    {...editForm.register('phone')}
+                  />
+                  {editForm.formState.errors.phone && (
+                    <div className="invalid-feedback">
+                      {editForm.formState.errors.phone.message}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  disabled={isSubmitting}
+                  onClick={onClose}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+                  {isSubmitting ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          )}
+
           {action.type === 'suspend' && (
             <form onSubmit={suspendForm.handleSubmit(handleSuspendSubmit)} noValidate>
               <div className="modal-header">
